@@ -1,0 +1,168 @@
+version: '3.8'
+
+# Production-ready docker-compose configuration
+# Usage: docker-compose -f docker-compose.prod.yml up -d
+
+services:
+  # PostgreSQL Database with replication
+  db:
+    image: postgres:16-alpine
+    container_name: my_api_db_prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+      POSTGRES_DB: ${DB_NAME:-my_api_app_production}
+      POSTGRES_INITDB_ARGS: "-c log_min_duration_statement=1000"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data_prod:/var/lib/postgresql/data
+      - ./db/backups:/backups
+    networks:
+      - api_network_prod
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: |
+      postgres
+      -c shared_preload_libraries=pg_stat_statements
+      -c max_connections=200
+      -c shared_buffers=256MB
+      -c effective_cache_size=1GB
+      -c work_mem=4MB
+
+  # Redis with persistence
+  redis:
+    image: redis:7-alpine
+    container_name: my_api_redis_prod
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data_prod:/data
+    networks:
+      - api_network_prod
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: |
+      redis-server
+      --appendonly yes
+      --appendfsync everysec
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+
+  # Rails API Server (multiple replicas for load balancing)
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: my-api:latest
+    container_name: my_api_web_prod
+    restart: unless-stopped
+    environment:
+      RAILS_ENV: production
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-changeme}@db:5432/${DB_NAME:-my_api_app_production}
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET}
+      SIDEKIQ_USERNAME: ${SIDEKIQ_USERNAME}
+      SIDEKIQ_PASSWORD: ${SIDEKIQ_PASSWORD}
+      RACK_ENV: production
+      LOG_LEVEL: info
+      RAILS_SERVE_STATIC_FILES: true
+      RAILS_LOG_TO_STDOUT: true
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./storage:/rails/storage
+      - ./log:/rails/log
+    networks:
+      - api_network_prod
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: |
+      bash -c "bundle exec rails db:migrate && \
+               bundle exec rails server -b 0.0.0.0 -p 3000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/up"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Sidekiq Workers (multiple replicas)
+  sidekiq:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: my-api:latest
+    container_name: my_api_sidekiq_prod
+    restart: unless-stopped
+    environment:
+      RAILS_ENV: production
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-changeme}@db:5432/${DB_NAME:-my_api_app_production}
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET}
+      RACK_ENV: production
+      LOG_LEVEL: info
+      RAILS_LOG_TO_STDOUT: true
+    volumes:
+      - ./log:/rails/log
+    networks:
+      - api_network_prod
+    depends_on:
+      - db
+      - redis
+    command: |
+      bundle exec sidekiq \
+        -c 10 \
+        -v \
+        -q critical,5 \
+        -q default,3 \
+        -q low,1
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+  # Nginx Reverse Proxy & Load Balancer
+  nginx:
+    image: nginx:alpine
+    container_name: my_api_nginx_prod
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    networks:
+      - api_network_prod
+    depends_on:
+      - web
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/up"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres_data_prod:
+  redis_data_prod:
+
+networks:
+  api_network_prod:
+    driver: bridge

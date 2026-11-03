@@ -6,29 +6,49 @@ gem "rails", "~> 7.2.3", ">= 7.2.3.1"
 gem "pg", "~> 1.1"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
-# Build JSON APIs with ease [https://github.com/rails/jbuilder]
-# gem "jbuilder"
-# Use Redis adapter to run Action Cable in production
-# gem "redis", ">= 4.0.1"
 
-# Use Kredis to get higher-level data types in Redis [https://github.com/rails/kredis]
-# gem "kredis"
+# ==================== API & Authentication ====================
+# JWT token authentication
+gem "jwt", "~> 2.8"
+# Secure password hashing
+gem "bcrypt", "~> 3.1.7"
+# Rack CORS for handling Cross-Origin Resource Sharing
+gem "rack-cors", "~> 2.0"
+# JSON API serializers
+gem "active_model_serializers", "~> 0.10.13"
 
-# Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
-# gem "bcrypt", "~> 3.1.7"
+# ==================== Background Jobs & Caching ====================
+# Redis for caching, background jobs, and pub/sub
+gem "redis", ">= 4.0.1"
+# Background job processing
+gem "sidekiq", "~> 7.3"
+# Reliable job scheduling
+gem "sidekiq-scheduler", "~> 5.0"
+# Rack Sidekiq web UI
+# gem "sidekiq-web" # included with sidekiq
 
-# Windows does not include zoneinfo files, so bundle the tzinfo-data gem
-gem "tzinfo-data", platforms: %i[ mswin mswin64 mingw x64_mingw jruby ]
+# ==================== Observability & Logging ====================
+# Structured logging
+gem "semantic_logger", "~> 4.13"
+# Request ID and correlation tracking
+gem "request_store", "~> 1.5"
 
-# Reduces boot times through caching; required in config/boot.rb
-gem "bootsnap", require: false
+# ==================== API Documentation ====================
+# OpenAPI/Swagger documentation
+gem "rswag-api", "~> 2.13"
+gem "rswag-ui", "~> 2.13"
 
-# Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-# gem "image_processing", "~> 1.2"
+# ==================== Utilities ====================
+# Environment variables
+gem "dotenv-rails", "~> 2.8"
+# JSON schema validation
+gem "json_schema", "~> 0.20"
+# Pagination
+gem "pagy", "~> 8.4"
+# Query object pattern utility
+gem "active_interaction", "~> 5.3"
 
-# Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
-# gem "rack-cors"
-
+# ==================== Development & Testing ====================
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri mswin mswin64 mingw x64_mingw ], require: "debug/prelude"
@@ -38,6 +58,26 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+
+  # Testing framework
+  gem "rspec-rails", "~> 7.0"
+  # Factory fixtures
+  gem "factory_bot_rails", "~> 6.4"
+  # Fixtures for testing
+  gem "faker", "~> 3.5"
+  # Request specs
+  gem "rspec-json_expectations", "~> 2.2"
 end
+
+group :development do
+  # API documentation generation
+  gem "rswag-specs", "~> 2.13"
+end
+
+# Windows does not include zoneinfo files, so bundle the tzinfo-data gem
+gem "tzinfo-data", platforms: %i[ mswin mswin64 mingw x64_mingw jruby ]
+
+# Reduces boot times through caching; required in config/boot.rb
+gem "bootsnap", require: false
 
 

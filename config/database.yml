@@ -27,7 +27,8 @@ development:
   database: my_api_app_development
   username: postgres
   password: 1234
-  host: localhost
+  host: 127.0.0.1 
+
 
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.

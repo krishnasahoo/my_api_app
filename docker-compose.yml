@@ -1,0 +1,129 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:16-alpine
+    container_name: my_api_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: my_api_app_development
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - api_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache & Job Queue
+  redis:
+    image: redis:7-alpine
+    container_name: my_api_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - api_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: redis-server --appendonly yes
+
+  # Rails API Server
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: my_api_web
+    environment:
+      RAILS_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/my_api_app_development
+      REDIS_URL: redis://redis:6379/1
+      JWT_SECRET: your-secret-key-change-in-production
+      SIDEKIQ_USERNAME: admin
+      SIDEKIQ_PASSWORD: password
+      RACK_ENV: development
+      LOG_LEVEL: debug
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/rails
+      - gem_cache:/usr/local/bundle
+    networks:
+      - api_network
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: bash -c "bundle install && bundle exec rails db:prepare && bundle exec rails server -b 0.0.0.0"
+    stdin_open: true
+    tty: true
+
+  # Sidekiq Worker
+  sidekiq:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: my_api_sidekiq
+    environment:
+      RAILS_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/my_api_app_development
+      REDIS_URL: redis://redis:6379/1
+      JWT_SECRET: your-secret-key-change-in-production
+      RACK_ENV: development
+      LOG_LEVEL: debug
+    volumes:
+      - .:/rails
+      - gem_cache:/usr/local/bundle
+    networks:
+      - api_network
+    depends_on:
+      - db
+      - redis
+    command: bundle exec sidekiq -c 5 -v
+    stdin_open: true
+    tty: true
+
+  # Alternative: Sidekiq with scheduler for cron jobs
+  sidekiq-scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: my_api_sidekiq_scheduler
+    environment:
+      RAILS_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/my_api_app_development
+      REDIS_URL: redis://redis:6379/1
+      JWT_SECRET: your-secret-key-change-in-production
+      RACK_ENV: development
+      LOG_LEVEL: debug
+    volumes:
+      - .:/rails
+      - gem_cache:/usr/local/bundle
+    networks:
+      - api_network
+    depends_on:
+      - db
+      - redis
+    command: bundle exec sidekiq-scheduler
+    stdin_open: true
+    tty: true
+
+volumes:
+  postgres_data:
+  redis_data:
+  gem_cache:
+
+networks:
+  api_network:
+    driver: bridge
