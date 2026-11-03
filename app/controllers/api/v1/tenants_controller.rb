@@ -5,7 +5,7 @@ module Api
 
       # GET /api/v1/tenants/:id
       def show
-        render json: TenantSerializer.new(@tenant), status: :ok
+        render json: @tenant, serializer: TenantSerializer, status: :ok
       end
 
       # PATCH /api/v1/tenants/:id
@@ -13,7 +13,7 @@ module Api
         return forbidden unless current_user.admin?
 
         if @tenant.update(tenant_params)
-          render json: TenantSerializer.new(@tenant), status: :ok
+          render json: @tenant, serializer: TenantSerializer, status: :ok
         else
           render json: {
             success: false,

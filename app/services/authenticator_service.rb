@@ -17,7 +17,7 @@ class AuthenticatorService
     raise InvalidCredentials, "Invalid email or password" unless user&.authenticate(@password)
     
     user.update(last_login_at: Time.current)
-    { user: user, token: generate_token(user) }
+    { user: user, token: self.class.generate_token(user) }
   end
 
   # Register a new user
@@ -88,10 +88,19 @@ class AuthenticatorService
   def self.find_or_create_tenant(tenant_id)
     return Tenant.find(tenant_id) if tenant_id.present?
 
-    # Create a default tenant for the user
+    # Create a default tenant for the user with unique name
+    tenant_name = "Default Tenant #{SecureRandom.hex(4)}"
+    slug = "default-#{SecureRandom.hex(4)}"
+
+    # Ensure uniqueness
+    while Tenant.exists?(name: tenant_name) || Tenant.exists?(slug: slug)
+      tenant_name = "Default Tenant #{SecureRandom.hex(4)}"
+      slug = "default-#{SecureRandom.hex(4)}"
+    end
+
     Tenant.create!(
-      name: "Default Tenant",
-      slug: "default-#{SecureRandom.hex(4)}"
+      name: tenant_name,
+      slug: slug
     )
   end
 end

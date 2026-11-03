@@ -57,7 +57,7 @@ module Api
       # GET /api/v1/events/:id
       def show
         event = current_tenant.events.find(params[:id])
-        render json: EventSerializer.new(event), status: :ok
+        render json: event, serializer: EventSerializer, status: :ok
       end
 
       # GET /api/v1/events/stream (Server-Sent Events)

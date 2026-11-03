@@ -6,7 +6,7 @@
 class Entry < ApplicationRecord
   tenant_scoped!
 
-  belongs_to :transaction, class_name: 'Ledger::Transaction'
+  belongs_to :ledger_transaction, class_name: 'Ledger::Transaction', foreign_key: 'ledger_transaction_id'
   belongs_to :account
 
   validates :debit_amount, :credit_amount, presence: true, numericality: { greater_than_or_equal_to: 0 }

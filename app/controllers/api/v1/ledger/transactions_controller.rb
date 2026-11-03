@@ -39,7 +39,7 @@ module Api
           end
 
           if @transaction.persisted?
-            render json: ::TransactionSerializer.new(@transaction), status: :created
+            render json: @transaction, serializer: ::TransactionSerializer, status: :created
           else
             render json: {
               success: false,
@@ -63,7 +63,7 @@ module Api
 
         # GET /api/v1/ledger/transactions/:id
         def show
-          render json: ::TransactionSerializer.new(@transaction), status: :ok
+          render json: @transaction, serializer: ::TransactionSerializer, status: :ok
         end
 
         # GET /api/v1/ledger/transactions/:id/entries
@@ -86,7 +86,7 @@ module Api
 
           begin
             @transaction.approve!
-            render json: ::TransactionSerializer.new(@transaction), status: :ok
+            render json: @transaction, serializer: ::TransactionSerializer, status: :ok
           rescue StandardError => e
             render json: {
               success: false,
@@ -108,7 +108,7 @@ module Api
           end
 
           @transaction.reject!(params[:reason])
-          render json: ::TransactionSerializer.new(@transaction), status: :ok
+          render json: @transaction, serializer: ::TransactionSerializer, status: :ok
         end
 
         private

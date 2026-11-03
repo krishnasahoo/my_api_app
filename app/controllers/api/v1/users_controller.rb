@@ -11,13 +11,13 @@ module Api
 
       # GET /api/v1/users/:id
       def show
-        render json: UserSerializer.new(@user), status: :ok
+        render json: @user, serializer: UserSerializer, status: :ok
       end
 
       # PATCH /api/v1/users/:id
       def update
         if @user.update(user_params)
-          render json: UserSerializer.new(@user), status: :ok
+          render json: @user, serializer: UserSerializer, status: :ok
         else
           render json: {
             success: false,
@@ -54,7 +54,7 @@ module Api
         return forbidden("Only admins can update user roles") unless current_user.admin?
 
         if @user.update(role: params[:role])
-          render json: UserSerializer.new(@user), status: :ok
+          render json: @user, serializer: UserSerializer, status: :ok
         else
           render json: {
             success: false,

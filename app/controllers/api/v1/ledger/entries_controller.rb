@@ -16,7 +16,7 @@ module Api
         # GET /api/v1/ledger/entries/:id
         def show
           entry = current_tenant.entries.find(params[:id])
-          render json: EntrySerializer.new(entry), status: :ok
+          render json: entry, serializer: EntrySerializer, status: :ok
         end
       end
     end

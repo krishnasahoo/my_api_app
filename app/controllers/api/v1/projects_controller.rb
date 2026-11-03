@@ -17,7 +17,7 @@ module Api
         @project = @tenant.projects.build(project_params)
 
         if @project.save
-          render json: ProjectSerializer.new(@project), status: :created
+          render json: @project, serializer: ProjectSerializer, status: :created
         else
           render json: {
             success: false,
@@ -28,7 +28,7 @@ module Api
 
       # GET /api/v1/tenants/:tenant_id/projects/:id
       def show
-        render json: ProjectSerializer.new(@project), status: :ok
+        render json: @project, serializer: ProjectSerializer, status: :ok
       end
 
       # PATCH /api/v1/tenants/:tenant_id/projects/:id
@@ -36,7 +36,7 @@ module Api
         return forbidden unless current_user.admin?
 
         if @project.update(project_params)
-          render json: ProjectSerializer.new(@project), status: :ok
+          render json: @project, serializer: ProjectSerializer, status: :ok
         else
           render json: {
             success: false,

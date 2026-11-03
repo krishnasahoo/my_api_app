@@ -12,5 +12,6 @@ SemanticLogger.add_appender(
 # Set log level based on environment
 SemanticLogger.default_level = Rails.env.production? ? :info : :debug
 
-# Set SemanticLogger as the Rails logger
-Rails.logger = SemanticLogger["Rails"]
+# Do not override Rails.logger here because Rails expects a logger
+# that supports broadcast_to for server log output.
+# Keep SemanticLogger appenders configured for structured file logging.

@@ -26,7 +26,7 @@ class RequestLoggingMiddleware
 
     [status, headers, body]
   ensure
-    RequestStore.clear(:request_id)
+    RequestStore.delete(:request_id)
   end
 
   private

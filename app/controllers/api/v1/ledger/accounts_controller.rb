@@ -19,7 +19,7 @@ module Api
           @account = current_tenant.accounts.build(account_params)
 
           if @account.save
-            render json: ::AccountSerializer.new(@account), status: :created
+            render json: @account, serializer: ::AccountSerializer, status: :created
           else
             render json: {
               success: false,
@@ -30,7 +30,7 @@ module Api
 
         # GET /api/v1/ledger/accounts/:id
         def show
-          render json: ::AccountSerializer.new(@account), status: :ok
+          render json: @account, serializer: ::AccountSerializer, status: :ok
         end
 
         # GET /api/v1/ledger/accounts/:id/balance
@@ -60,7 +60,13 @@ module Api
         end
 
         def account_params
-          params.require(:account).permit(:number, :name, :description, :account_type, :status)
+          permitted = [:number, :name, :description, :account_type, :status]
+
+          if params[:account].present?
+            params.require(:account).permit(*permitted)
+          else
+            params.permit(*permitted)
+          end
         end
       end
     end

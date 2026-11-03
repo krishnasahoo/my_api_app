@@ -8,7 +8,6 @@ module Api
       include ActionController::MimeResponds
 
       before_action :set_request_context, only: [:register, :login]
-      skip_before_action :authenticate_request!, only: [:register, :login]
       before_action :authenticate_request!, only: [:refresh, :logout]
 
       rescue_from AuthenticatorService::InvalidCredentials, with: :handle_invalid_credentials
@@ -28,6 +27,7 @@ module Api
           message: "User registered successfully",
           data: {
             user: serialize_user(result[:user]),
+            tenant: serialize_tenant(result[:user].tenant),
             token: result[:token]
           }
         }, status: :created
@@ -99,6 +99,7 @@ module Api
           full_name: user.full_name,
           role: user.role,
           status: user.status,
+          tenant_id: user.tenant_id,
           created_at: user.created_at
         }
       end

@@ -5,9 +5,12 @@
 # - Error handling
 # - Rate limiting
 
+require 'pagy/backend'
+
 module Api
   class BaseController < ActionController::API
     include ActionController::MimeResponds
+    include Pagy::Backend
 
     before_action :set_request_context
     before_action :authenticate_request!
